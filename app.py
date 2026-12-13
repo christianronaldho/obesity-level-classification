@@ -2,9 +2,10 @@
 import streamlit as st
 import pandas as pd
 import joblib
-import numpy as np
 import os
 import json
+
+st.set_page_config(page_title="Obesity Level Classification", layout="wide")
 
 # --- 1. Load Model XGBoost saja ---
 @st.cache_resource
@@ -23,13 +24,12 @@ def load_model():
 
     if missing_files:
         st.error(f"File berikut tidak ditemukan: {', '.join(missing_files)}")
-        st.error("Harap jalankan 'train_model.py' untuk menghasilkan file model.")
+        st.error("Jalankan 'python model.py' untuk menghasilkan file model.")
         return None, None, 0.0
 
     # Load XGBoost model
     xgb_model = joblib.load("xgb_model.pkl")
     le = joblib.load("label_encoder.pkl")
-    feature_names = joblib.load("feature_names.pkl")
 
     # Load accuracy
     with open("model_info.json", "r") as f:
@@ -44,9 +44,8 @@ if xgb_model is None:
     st.stop()
 
 # --- 2. UI Header ---
-st.set_page_config(page_title="Prediksi Obesitas (XGBoost)", layout="wide")
-st.title("BMI Classification Predictor (XGBoost Only)")
-st.caption(f"XGBoost Accuracy: **{xgb_acc:.4f}**")
+st.title("Obesity Level Classification")
+st.caption(f"Coursework demo · XGBoost test accuracy {xgb_acc:.2%}")
 st.markdown("---")
 
 
@@ -71,7 +70,7 @@ def user_input_features():
     faf = st.sidebar.slider("Aktivitas Fisik (FAF)", 0.0, 3.0, 1.0, 0.1)
     tue = st.sidebar.slider("Waktu Gadget (TUE)", 0.0, 2.0, 1.0, 0.1)
 
-    calc = st.sidebar.selectbox("Konsumsi Alkohol (CALC)", ["no", "Sometimes", "Frequently", "Always"])
+    calc = st.sidebar.selectbox("Konsumsi Alkohol (CALC)", ["no", "Sometimes", "Frequently"])
     mtrans = st.sidebar.selectbox("Transportasi (MTRANS)", ["Public_Transportation", "Automobile", "Motorbike", "Bike", "Walking"])
 
     data = {
@@ -79,17 +78,17 @@ def user_input_features():
         'Age': age,
         'Height': height,
         'Weight': weight,
-        'family_history_with_overweight': family_history,
-        'FAVC': favc,
+        'family_history_with_overweight': int(family_history == 'yes'),
+        'FAVC': int(favc == 'yes'),
         'FCVC': fcvc,
         'NCP': ncp,
-        'CAEC': caec,
-        'SMOKE': smoke,
+        'CAEC': '0' if caec == 'no' else caec,
+        'SMOKE': int(smoke == 'yes'),
         'CH2O': ch2o,
-        'SCC': scc,
+        'SCC': int(scc == 'yes'),
         'FAF': faf,
         'TUE': tue,
-        'CALC': calc,
+        'CALC': '0' if calc == 'no' else calc,
         'MTRANS': mtrans
     }
     return pd.DataFrame(data, index=[0])
@@ -102,7 +101,7 @@ col1, col2 = st.columns([1, 2])
 
 with col1:
     st.subheader("Data Input Anda")
-    st.dataframe(input_df.T)
+    st.dataframe(input_df.T.astype(str))
 
     st.markdown("---")
 
